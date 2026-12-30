@@ -1,0 +1,41 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
+<title>Tu escudo · Factory GP</title><style>:root{--azul:#14243f;--amarillo:#ffc21a;--verde:#17843b;--rojo:#c62f22;--tinta:#101820;--suave:#56616e;--fondo:#e9eef4;--carta:#fff;--linea:#cfd8e2}
+*{box-sizing:border-box}body{margin:0;background:var(--fondo);color:var(--tinta);font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{background:var(--azul);color:#fff;padding:14px 16px calc(14px);border-bottom:6px solid var(--amarillo)}
+header h1{margin:0;font-size:22px;font-weight:800;font-style:italic}header p{margin:2px 0 0;color:#c9d5e6;font-size:14px}
+main{max-width:1000px;margin:0 auto;padding:16px}
+.carta{background:var(--carta);border:1px solid var(--linea);border-radius:14px;padding:16px;margin-bottom:14px}
+button,.boton{font:inherit;font-weight:700;min-height:46px;padding:0 16px;border-radius:12px;border:0;background:#dde5ee;color:var(--tinta);cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+button.si{background:var(--verde);color:#fff}button.no{background:var(--rojo);color:#fff}button.activo{background:var(--amarillo)}button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible,.boton:focus-within{outline:3px solid var(--amarillo);outline-offset:2px}
+input[type=email],input[type=password],input[type=text]{font:inherit;width:100%;min-height:46px;padding:0 12px;border:1px solid var(--linea);border-radius:10px;margin:4px 0 12px;background:#fff;color:var(--tinta)}
+.aviso{color:var(--rojo);font-weight:600;min-height:1.4em}.gris{color:var(--suave);font-size:14px}[hidden]{display:none!important}
+</style>
+<style>main{max-width:460px}canvas{display:block;width:100%;max-width:320px;aspect-ratio:1;margin:0 auto 12px;border-radius:14px;background:#d5dde7;touch-action:none;cursor:grab}
+.ancho{width:100%;margin-top:10px}input[type=range]{width:100%;accent-color:var(--azul);height:32px}label.regla{display:flex;gap:10px;align-items:flex-start;margin:12px 0}label.regla input{width:22px;height:22px;flex:none}
+.boton{position:relative;width:100%;background:var(--amarillo)}.boton input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}ul{padding-left:20px;margin:8px 0}</style></head><body>
+<header><h1>Tu escudo</h1><p id="equipo">Factory GP</p></header><main>
+<div class="carta" id="mal" hidden><b>Este enlace ya no vale</b><p class="gris">Dura 30 minutos y sirve una sola vez. Vuelve al juego y pulsa otra vez «Elegir imagen».</p></div>
+<div class="carta" id="bien" hidden><b>Enviado</b><p>Tu imagen está en revisión. Vuelve al juego: allí verás si se acepta.</p></div>
+<div class="carta" id="editor" hidden>
+<canvas id="c" width="640" height="640" aria-label="Encuadre del escudo"></canvas>
+<div id="ajuste" hidden><label for="z" class="gris">Tamaño. Arrastra la imagen para moverla.</label><input id="z" type="range" min="1" max="4" step="0.01" value="1"></div>
+<label class="boton"><span id="txt">Elegir foto</span><input id="f" type="file" accept="image/png,image/jpeg,image/webp,image/heic,image/*"></label>
+<div class="gris"><ul><li>Tiene que ser tuya o tener permiso para usarla.</li><li>Sin logos ni marcas reales, ni personajes conocidos.</li><li>Sin fotos de personas, desnudos, insultos, odio ni violencia.</li></ul></div>
+<label class="regla"><input id="ok" type="checkbox"><span>Cumple las normas y acepto que se revise y, si se aprueba, la vean otros jugadores.</span></label>
+<button id="ir" class="si ancho" disabled>Enviar a revisión</button><p class="aviso" id="a" role="alert"></p></div></main>
+<script>const SERVIDOR={url:"https://nafbgygfigontinmnnfl.supabase.co",clave:"sb_publishable_ZY9kDuEytjVrbkRib2QgRQ_gISlRHbg"};</script><script>
+const $=i=>document.getElementById(i),cod=location.hash.slice(1).replace(/[^A-Z0-9]/g,'');let im=null,zo=1,ox=0,oy=0;
+const FALLOS={CODIGO_CADUCADO:'El enlace ha caducado. Vuelve al juego y pídelo otra vez.',MUCHOS_ENVIOS:'Has enviado 5 en un día. Prueba mañana.',BLOQUEADO:'No puedes enviar más imágenes.',IMAGEN_GRANDE:'La imagen pesa demasiado.',IMAGEN_MALA:'Ese archivo no vale. Usa una foto o un PNG.'};
+async function rpc(n,b){const r=await fetch(SERVIDOR.url+'/rest/v1/rpc/'+n,{method:'POST',headers:{apikey:SERVIDOR.clave,'Content-Type':'application/json'},body:JSON.stringify(b)});const j=await r.json().catch(()=>null);if(!r.ok)throw new Error(j&&j.message||'red');return j}
+function ver(i){for(const k of ['mal','bien','editor'])$(k).hidden=k!==i}
+(async()=>{try{const n=cod&&await rpc('escudo_ver_codigo',{codigo:cod});if(!n)return ver('mal');$('equipo').textContent=n;ver('editor');pinta()}catch(e){ver('editor');$('a').textContent='No hay conexión con el servidor. Prueba dentro de un rato.'}})();
+function dibuja(x,n){x.clearRect(0,0,n,n);if(!im)return;const e=Math.max(n/im.width,n/im.height)*zo,w=im.width*e,h=im.height*e;const mx=(w-n)/2/n,my=(h-n)/2/n;ox=Math.max(-mx,Math.min(mx,ox));oy=Math.max(-my,Math.min(my,oy));x.imageSmoothingQuality='high';x.drawImage(im,(n-w)/2+ox*n,(n-h)/2+oy*n,w,h)}
+function pinta(){dibuja($('c').getContext('2d'),640)}
+$('f').onchange=async e=>{const f=e.target.files[0];if(!f)return;$('a').textContent='';try{const u=URL.createObjectURL(f),i=new Image();i.src=u;await i.decode();URL.revokeObjectURL(u);im=i;zo=1;ox=oy=0;$('z').value=1;$('ajuste').hidden=false;$('txt').textContent='Elegir otra foto';pinta()}catch(x){$('a').textContent=FALLOS.IMAGEN_MALA}listo()};
+$('z').oninput=()=>{zo=+$('z').value;pinta()};$('ok').onchange=listo;function listo(){$('ir').disabled=!(im&&$('ok').checked)}
+let p=null;$('c').onpointerdown=e=>{p=[e.clientX,e.clientY];$('c').setPointerCapture(e.pointerId)};$('c').onpointermove=e=>{if(!p||!im)return;const k=$('c').clientWidth;ox+=(e.clientX-p[0])/k;oy+=(e.clientY-p[1])/k;p=[e.clientX,e.clientY];pinta()};$('c').onpointerup=$('c').onpointercancel=()=>p=null;
+// se vuelve a dibujar en pequeño: así pesa poco y no viaja ni la foto original ni sus datos (lugar, fecha, móvil)
+async function archivo(){for(const [n,t,q] of [[256,'image/webp',.86],[256,'image/png'],[256,'image/jpeg',.85]]){const k=document.createElement('canvas');k.width=k.height=n;dibuja(k.getContext('2d'),n);const s=k.toDataURL(t,q);if(s.startsWith('data:'+t)&&s.length<270000)return s.split(',')[1]}throw new Error('IMAGEN_GRANDE')}
+$('ir').onclick=async()=>{$('ir').disabled=true;$('a').textContent='';try{await rpc('escudo_proponer_con_codigo',{codigo:cod,imagen:await archivo()});ver('bien')}catch(e){$('a').textContent=FALLOS[e.message]||'No se ha podido enviar. Comprueba la conexión y vuelve a probar.';listo()}};
+</script></body></html>
